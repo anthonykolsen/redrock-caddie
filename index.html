@@ -927,10 +927,10 @@ function fillScreen() {
   $('map').style.height = gap ? full + 'px' : '';
   map.invalidateSize();
 }
-fillScreen(); addEventListener('resize', () => setTimeout(fillScreen, 50)); addEventListener('orientationchange', () => setTimeout(fillScreen, 300));
+// fillScreen() disabled: on iPhone the strip under the page is not drawable, so stretching only pushed the bar off screen
 
 /* always run the newest version: Safari and home-screen apps can hold an old copy */
-const BUILD = '1797618457395';
+const BUILD = '1797618551492';
 (async () => {
   try {
     const t = await (await fetch(location.pathname + '?check=' + Date.now(), { cache: 'no-store' })).text();
