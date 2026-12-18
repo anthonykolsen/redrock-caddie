@@ -160,7 +160,7 @@ table.sc{width:100%;border-collapse:separate;border-spacing:0;font-size:16px;tex
 /* map marks */
 .leaflet-container{font:inherit;background:#2b2118}
 /* warm the Clarity imagery: it reads pink over red rock; this brings back natural sandstone and turf */
-.leaflet-tile-pane{filter:url(#warm) saturate(1.1)}
+
 .dlbl{position:absolute;left:0;top:0;width:56px;height:56px;border-radius:50%;display:flex;align-items:baseline;justify-content:center;padding-top:17px;transform:translate(calc(-100% - 24px),-50%);
   background:linear-gradient(160deg,rgba(255,255,255,.28),rgba(255,255,255,.08));background-color:rgba(20,20,22,.55);-webkit-backdrop-filter:blur(14px) saturate(180%);backdrop-filter:blur(14px) saturate(180%);
   border:.5px solid rgba(255,255,255,.45);box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 6px 18px rgba(0,0,0,.4);
@@ -168,11 +168,15 @@ table.sc{width:100%;border-collapse:separate;border-spacing:0;font-size:16px;tex
 .dlbl small{font-size:12px;font-weight:600;margin-left:1px;opacity:.8}
 .dlbl.adj{color:var(--accent)}
 .ball{width:22px;height:22px;border-radius:50%;background:#0a84ff;border:3px solid #fff;box-shadow:0 0 0 8px rgba(10,132,255,.22),0 2px 8px rgba(0,0,0,.45)}
-.tgt{width:58px;height:58px;border-radius:50%;border:2px solid #fff;position:relative;background:rgba(255,255,255,.08);box-shadow:0 0 0 .5px rgba(0,0,0,.4),0 4px 14px rgba(0,0,0,.35)}
+.lift .tgt{transform:scale(1.12)}
+.tgt{transition:transform .25s var(--spring);width:58px;height:58px;border-radius:50%;border:2px solid #fff;position:relative;background:rgba(255,255,255,.08);box-shadow:0 0 0 .5px rgba(0,0,0,.4),0 4px 14px rgba(0,0,0,.35)}
 .tgt:before,.tgt:after{content:"";position:absolute;left:50%;top:50%;background:#fff}
 .tgt:before{width:100%;height:100%;transform:translate(-50%,-50%);background:linear-gradient(#fff,#fff) 50% 0/2px 26% no-repeat,linear-gradient(#fff,#fff) 50% 100%/2px 26% no-repeat,linear-gradient(#fff,#fff) 0 50%/26% 2px no-repeat,linear-gradient(#fff,#fff) 100% 50%/26% 2px no-repeat;border-radius:50%}
 .tgt:after{width:7px;height:7px;border-radius:50%;transform:translate(-50%,-50%);box-shadow:0 0 3px rgba(0,0,0,.5)}
-.flag{width:3px;height:34px;background:#fff;position:relative;transform:translate(9px,-17px);border-radius:2px;box-shadow:0 0 3px rgba(0,0,0,.6)}
+.pinI{cursor:grab}
+.pinI .flag{position:absolute;left:21px;top:12px;transition:transform .25s var(--spring)}
+.pinI.lift .flag{transform:translateY(-8px) scale(1.15)}
+.flag{width:3px;height:34px;background:#fff;position:relative;border-radius:2px;box-shadow:0 0 3px rgba(0,0,0,.6)}
 .flag:after{content:"";position:absolute;left:3px;top:0;border-left:18px solid #ff453a;border-top:7px solid transparent;border-bottom:7px solid transparent}
 .leaflet-marker-icon.glide{transition:transform .9s linear}
 .leaflet-control-attribution{font-size:9px;background:rgba(0,0,0,.35)!important;color:rgba(255,255,255,.7)!important;border-radius:6px 0 0 0}
@@ -182,7 +186,6 @@ table.sc{width:100%;border-collapse:separate;border-spacing:0;font-size:16px;tex
 </style>
 </head>
 <body>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="warm" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="1.02 0.04 -0.04 0 0  0.06 1.02 -0.06 0 0  -0.02 0.06 0.80 0 0  0 0 0 1 0"/></filter></svg>
 <div id="map" role="application" aria-label="Hole map. Tap to set a target, your ball or the pin."></div>
 
 <div id="hud" class="glass" aria-live="polite">
@@ -444,7 +447,32 @@ function playsLike(rawYd, from, to) {
 /* ---------- map ---------- */
 const map = L.map('map', { rotate: true, bearing: 0, touchRotate: false, shiftKeyRotate: false, rotateControl: false, zoomControl: false, attributionControl: true, zoomSnap: 0, zoomDelta: 0.5, wheelPxPerZoomLevel: 90, inertiaDeceleration: 2200, bounceAtZoomLimits: false }).setView(CENTER, 16);
 // Esri 'Clarity' imagery: newer and sharper over Sand Hollow than the standard layer
-L.tileLayer('https://clarity.maptiles.arcgis.com/arcgis/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 21, maxNativeZoom: 19, crossOrigin: false, keepBuffer: 4, updateWhenZooming: false, attribution: 'Imagery © Esri · Course © OpenStreetMap' }).addTo(map);
+const TILE = 'https://clarity.maptiles.arcgis.com/arcgis/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
+// this imagery reads pink over red rock: pull blue out of the warm tones, then a touch more saturation
+const WarmTiles = L.GridLayer.extend({
+  createTile(c, done) {
+    const cv = document.createElement('canvas'); cv.width = cv.height = 256;
+    const img = new Image(); img.crossOrigin = 'anonymous';
+    img.onload = () => {
+      const x = cv.getContext('2d', { willReadFrequently: true }); x.drawImage(img, 0, 0);
+      try {
+        const d = x.getImageData(0, 0, 256, 256), p = d.data;
+        for (let i = 0; i < p.length; i += 4) {
+          const r = p[i], g = p[i + 1], b = p[i + 2];
+          let R = 1.02 * r + .04 * g - .04 * b, G = .06 * r + 1.02 * g - .06 * b, B = -.02 * r + .06 * g + .8 * b;
+          const l = .3 * R + .59 * G + .11 * B;
+          p[i] = l + (R - l) * 1.12; p[i + 1] = l + (G - l) * 1.12; p[i + 2] = l + (B - l) * 1.12;
+        }
+        x.putImageData(d, 0, 0);
+      } catch (e) { }
+      done(null, cv);
+    };
+    img.onerror = () => done(new Error('tile'), cv);
+    img.src = L.Util.template(TILE, c);
+    return cv;
+  }
+});
+new WarmTiles({ maxZoom: 21, maxNativeZoom: 19, keepBuffer: 4, updateWhenZooming: false, attribution: 'Imagery © Esri · Course © OpenStreetMap' }).addTo(map);
 const lyr = L.layerGroup().addTo(map);
 const icon = (cls, size) => L.divIcon({ className: '', html: `<div class="${cls}"></div>`, iconSize: size, iconAnchor: [size[0] / 2, size[1] / 2] });
 const lblIcon = cls => L.divIcon({ className: '', html: `<span class="dlbl ${cls}"></span>`, iconSize: [0, 0] });
@@ -453,15 +481,43 @@ const lblIcon = cls => L.divIcon({ className: '', html: `<span class="dlbl ${cls
 const M = {
   acc: L.circle(CENTER, { radius: 1, color: '#1d6fe0', weight: 1, fillOpacity: .08, interactive: false }),
   line: L.polyline([CENTER, CENTER], { color: '#fff', weight: 2.5, opacity: .9, interactive: false }).addTo(map),
-  pin: L.marker(CENTER, { icon: icon('flag', [4, 32]), interactive: false }).addTo(map),
+  pin: L.marker(CENTER, { icon: L.divIcon({ className: 'pinI', html: '<div class="flag"></div>', iconSize: [48, 52], iconAnchor: [22, 46] }), zIndexOffset: 700 }).addTo(map),
   ball: L.marker(CENTER, { icon: icon('ball', [20, 20]), interactive: false, zIndexOffset: 900 }).addTo(map),
-  tgt: L.marker(CENTER, { icon: icon('tgt', [56, 56]), draggable: true, zIndexOffset: 800 }),
+  tgt: L.marker(CENTER, { icon: icon('tgt', [56, 56]), zIndexOffset: 800 }),
   l1: L.marker(CENTER, { icon: lblIcon(''), interactive: false, zIndexOffset: 1000 }).addTo(map),
   l2: L.marker(CENTER, { icon: lblIcon(''), interactive: false, zIndexOffset: 1000 })
 };
 const setLbl = (m, n, cls) => { const e = m.getElement()?.firstChild; if (e) { const h = n + '<small>y</small>'; if (e.innerHTML !== h) e.innerHTML = h; e.className = 'dlbl ' + (cls || ''); } };
 const show = (m, on) => on ? (map.hasLayer(m) || m.addTo(map)) : (map.hasLayer(m) && m.remove());
-M.tgt.on('drag', e => { st.target = [e.latlng.lat, e.latlng.lng]; st.targetOff = false; schedule(); });
+// finger drag that follows the rotated map exactly (Leaflet's own marker drag drifts when the map is turned)
+function grab(m, move, end) {
+  const attach = () => {
+    const el = m.getElement(); if (!el || el._grab) return; el._grab = 1; el.style.touchAction = 'none';
+    el.addEventListener('pointerdown', ev => {
+      ev.preventDefault(); ev.stopPropagation(); el.setPointerCapture(ev.pointerId);
+      map.dragging.disable(); el.classList.add('lift'); let moved = false; const x0 = ev.clientX, y0 = ev.clientY;
+      const mv = e => {
+        if (!moved && Math.hypot(e.clientX - x0, e.clientY - y0) < 6) return;
+        moved = true; const ll = map.mouseEventToLatLng(e); m.setLatLng(ll); move([ll.lat, ll.lng]);
+      };
+      const up = () => {
+        el.removeEventListener('pointermove', mv); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up);
+        map.dragging.enable(); el.classList.remove('lift'); end(moved);
+        if (moved) { // swallow the click the browser sends after a drag, so it doesn't also drop a target
+          const eat = e => { e.stopPropagation(); e.preventDefault(); };
+          window.addEventListener('click', eat, { capture: true, once: true });
+          setTimeout(() => window.removeEventListener('click', eat, { capture: true }), 400);
+        }
+      };
+      el.addEventListener('pointermove', mv); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+    });
+  };
+  m.on('add', attach); attach();
+}
+// drag the flag to today's hole location (in any mode); saved for the day
+grab(M.pin, ll => { pins[pinKey()] = ll; schedule(); }, () => { LS.set('pins', pins); schedule(); });
+// drag the crosshair anywhere; a quick tap hides it
+grab(M.tgt, ll => { st.target = ll; st.targetOff = false; schedule(); }, moved => { if (!moved) { st.target = null; st.targetOff = true; } schedule(); });
 
 /* Turn the map so the line from the ball (or tee) to the pin runs straight up the screen,
    and zoom so that line fills the space between the distance card and the bottom bar. */
@@ -837,7 +893,7 @@ document.querySelectorAll('[data-g]').forEach(b => b.onclick = () => { st.gmode 
 $('gpsBtn').onclick = () => { st.useGps = true; st.ball = null; schedule(); requestAnimationFrame(() => orient(true)); };
 $('recBtn').onclick = () => orient(true);
 $('slopeBtn').onclick = () => { S.slope = !S.slope; saveS(); schedule(); };
-M.tgt.on('click', () => { st.target = null; st.targetOff = true; schedule(); });
+
 $('readBtn').onclick = () => { if (!hole().grid) return; $('gTitle').textContent = `Hole ${hole().n} green`; openSheet('green'); requestAnimationFrame(drawGreen); };
 $('gClose').onclick = () => closeSheet('green');
 $('stimpIn').value = S.stimp;
@@ -859,7 +915,7 @@ $('resetPins').onclick = () => { pins = { day: today }; LS.set('pins', pins); sc
 addEventListener('keydown', e => { if (e.key === 'Escape') ['score', 'card', 'green', 'settings'].forEach(closeSheet); });
 
 /* always run the newest version: Safari and home-screen apps can hold an old copy */
-const BUILD = '1797617291733';
+const BUILD = '1797618040621';
 (async () => {
   try {
     const t = await (await fetch(location.pathname + '?check=' + Date.now(), { cache: 'no-store' })).text();
