@@ -691,13 +691,13 @@ function roll(G, x, y, vx, vy, hx, hy, keep) {
   }
   return { best, x, y, path, holed };
 }
-function solvePutt(G, b, h) {
+function solvePutt(G, b, h, quick) {
   const dx = h[0] - b[0], dy = h[1] - b[1], D0 = Math.hypot(dx, dy), th0 = Math.atan2(dy, dx);
   if (D0 < 0.15) return null;
   const ux = dx / D0, uy = dy / D0, past = 0.4;
   const speedFor = th => {
     let lo = 0.1, hi = 9;
-    for (let k = 0; k < 22; k++) {
+    for (let k = 0, K = quick ? 13 : 22; k < K; k++) {
       const v = (lo + hi) / 2, r = roll(G, b[0], b[1], v * Math.cos(th), v * Math.sin(th), 1e9, 1e9, false);
       if ((r.x - b[0]) * ux + (r.y - b[1]) * uy < D0 + past) lo = v; else hi = v;
     }
@@ -705,15 +705,15 @@ function solvePutt(G, b, h) {
   };
   const evalTh = th => { const v = speedFor(th), r = roll(G, b[0], b[1], v * Math.cos(th), v * Math.sin(th), h[0], h[1], false); return { th, v, cost: r.holed ? 0 : r.best }; };
   let best = null;
-  for (let a = -40; a <= 40; a += 1.5) { const e = evalTh(th0 + a * RAD); if (!best || e.cost < best.cost) best = e; }
-  for (let a = -1.5; a <= 1.5; a += 0.25) { const e = evalTh(best.th + a * RAD); if (e.cost < best.cost) best = e; }
+  for (let a = -40, da = quick ? 4 : 1.5; a <= 40; a += da) { const e = evalTh(th0 + a * RAD); if (!best || e.cost < best.cost) best = e; }
+  for (let a = quick ? -2 : -1.5, A = -a, da = quick ? 1 : 0.25; a <= A; a += da) { const e = evalTh(best.th + a * RAD); if (e.cost < best.cost) best = e; }
   const r = roll(G, b[0], b[1], best.v * Math.cos(best.th), best.v * Math.sin(best.th), h[0], h[1], true);
   return { D: D0, path: r.path, holed: r.holed || r.best < 0.08, off: D0 * Math.sin(best.th - th0), aim: [b[0] + D0 * Math.cos(best.th), b[1] + D0 * Math.sin(best.th)], flat: best.v ** 2 / (2 * decel()) };
 }
 
 /* ---------- green view ---------- */
 const cv = $('gcv'), ctx = cv.getContext('2d');
-let gT = null, solveKey = '', solved = null;
+let gT = null, gM = null, solved = null, gV = null, gAnim = null, gBG = null, gDrag = null, gLive = null, gRaf = 0, gQuickAt = 0, gSlow = false;
 function greenBall(G) {
   const k = 'gb' + pinKey(); if (pins[k]) return G.P.f(pins[k]);
   const xy = G.P.f(ballPos());
@@ -721,96 +721,185 @@ function greenBall(G) {
   const p = G.P.f(pinOf(hole())), dx = xy[0] - p[0], dy = xy[1] - p[1], L0 = Math.hypot(dx, dy) || 1;
   return [p[0] + dx / L0 * 6, p[1] + dy / L0 * 6];
 }
-function zColor(t) {
+const greenPin = G => G.P.f(pinOf(hole()));
+function zRGB(t) {
   const c0 = [28, 86, 122], c1 = [74, 150, 92], c2 = [236, 214, 120];
   const [a, b, u] = t < .5 ? [c0, c1, t * 2] : [c1, c2, (t - .5) * 2];
-  return `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * u)).join(',')})`;
+  return a.map((v, i) => Math.round(v + (b[i] - v) * u));
 }
-function drawGreen() {
-  const G = gridFor(st.c, st.h); if (!G) return;
-  const dpr = window.devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight;
-  if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
-  const b = greenBall(G), p = G.P.f(pinOf(hole()));
-  const a = Math.PI / 2 - Math.atan2(p[1] - b[1], p[0] - b[0]);
-  const ca = Math.cos(a), sa = Math.sin(a), rot = q => [ca * q[0] - sa * q[1], sa * q[0] + ca * q[1]];
-  const pts = [...G.poly, b, p].map(rot), xs = pts.map(q => q[0]), ys = pts.map(q => q[1]);
-  const X0 = Math.min(...xs) - 2, X1 = Math.max(...xs) + 2, Y0 = Math.min(...ys) - 2, Y1 = Math.max(...ys) + 2;
-  const cr = cv.getBoundingClientRect(), tb = $('green').querySelector('.gtop').getBoundingClientRect(), bb = $('green').querySelector('.gbot').getBoundingClientRect();
-  const top = tb.bottom - cr.top + 12, bot = Math.max(top + 160, bb.top - cr.top - 12), cy = (top + bot) / 2;
-  const s = Math.min((W - 24) / (X1 - X0), (bot - top) / (Y1 - Y0)), Xc = (X0 + X1) / 2, Yc = (Y0 + Y1) / 2;
-  const m = [s * ca, -s * sa, -s * sa, -s * ca, W / 2 - s * Xc, cy + s * Yc];
-  gT = new DOMMatrix(m.map(v => v * dpr)).inverse(); gT.dpr = dpr;
-  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height);
-  ctx.setTransform(...m.map(v => v * dpr));
+// the slope map, contours and arrows never change for a hole: draw them once into a bitmap in green coordinates
+function greenBG(G) {
+  const k = st.c + '-' + st.h; if (gBG && gBG.k === k) return gBG;
+  const xs = G.poly.map(q => q[0]), ys = G.poly.map(q => q[1]);
+  const bx0 = Math.min(...xs) - 3, by0 = Math.min(...ys) - 3, bw = Math.max(...xs) - bx0 + 3, bh = Math.max(...ys) - by0 + 3;
+  const dpr = window.devicePixelRatio || 1, sFit = Math.max(4, Math.min(innerWidth - 24, innerHeight - 320) / Math.max(bw, bh));
+  const R = Math.min(2400 / Math.max(bw, bh), sFit * dpr * 1.3);
+  const c = document.createElement('canvas'); c.width = Math.ceil(bw * R); c.height = Math.ceil(bh * R);
+  const g = c.getContext('2d'); g.setTransform(R, 0, 0, R, -bx0 * R, -by0 * R);
   const { nx, ny, step, x0, y0, Z, zlo, zhi } = G, span = Math.max(zhi - zlo, 0.05);
-  ctx.save();
-  ctx.beginPath(); G.poly.forEach((q, i) => i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1])); ctx.closePath();
-  ctx.fillStyle = '#2f5d34'; ctx.fill(); ctx.clip();
-  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
-    ctx.fillStyle = zColor(Math.max(0, Math.min(1, (Z[j * nx + i] - zlo) / span)));
-    ctx.fillRect(x0 + i * step - step / 2, y0 + j * step - step / 2, step + 0.05, step + 0.05);
-  }
-  ctx.strokeStyle = 'rgba(20,30,20,.45)'; ctx.lineWidth = 1 / s;
-  const inc = 0.03; ctx.beginPath();
+  const sm = document.createElement('canvas'); sm.width = nx; sm.height = ny;
+  const sg = sm.getContext('2d'), im = sg.createImageData(nx, ny);
+  for (let n = 0; n < nx * ny; n++) { const col = zRGB(Math.max(0, Math.min(1, (Z[n] - zlo) / span))); im.data.set([col[0], col[1], col[2], 255], n * 4); }
+  sg.putImageData(im, 0, 0);
+  g.save();
+  g.beginPath(); G.poly.forEach((q, i) => i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1])); g.closePath();
+  g.fillStyle = '#2f5d34'; g.fill(); g.clip();
+  g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+  g.drawImage(sm, x0 - step / 2, y0 - step / 2, nx * step, ny * step);
+  g.strokeStyle = 'rgba(20,30,20,.45)'; g.lineWidth = 1 / sFit;
+  const inc = 0.03; g.beginPath();
   for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) {
-    const c = [Z[j * nx + i], Z[j * nx + i + 1], Z[(j + 1) * nx + i + 1], Z[(j + 1) * nx + i]];
+    const cz = [Z[j * nx + i], Z[j * nx + i + 1], Z[(j + 1) * nx + i + 1], Z[(j + 1) * nx + i]];
     const P = [[x0 + i * step, y0 + j * step], [x0 + (i + 1) * step, y0 + j * step], [x0 + (i + 1) * step, y0 + (j + 1) * step], [x0 + i * step, y0 + (j + 1) * step]];
-    const lo = Math.min(...c), hi = Math.max(...c);
+    const lo = Math.min(...cz), hi = Math.max(...cz);
     for (let L0 = Math.ceil(lo / inc) * inc; L0 < hi; L0 += inc) {
       const cr = [];
-      for (let k = 0; k < 4; k++) { const z1 = c[k], z2 = c[(k + 1) % 4]; if ((z1 < L0) !== (z2 < L0)) { const t = (L0 - z1) / (z2 - z1); cr.push([P[k][0] + (P[(k + 1) % 4][0] - P[k][0]) * t, P[k][1] + (P[(k + 1) % 4][1] - P[k][1]) * t]); } }
-      if (cr.length >= 2) { ctx.moveTo(cr[0][0], cr[0][1]); ctx.lineTo(cr[1][0], cr[1][1]); }
-      if (cr.length === 4) { ctx.moveTo(cr[2][0], cr[2][1]); ctx.lineTo(cr[3][0], cr[3][1]); }
+      for (let q = 0; q < 4; q++) { const z1 = cz[q], z2 = cz[(q + 1) % 4]; if ((z1 < L0) !== (z2 < L0)) { const t = (L0 - z1) / (z2 - z1); cr.push([P[q][0] + (P[(q + 1) % 4][0] - P[q][0]) * t, P[q][1] + (P[(q + 1) % 4][1] - P[q][1]) * t]); } }
+      if (cr.length >= 2) { g.moveTo(cr[0][0], cr[0][1]); g.lineTo(cr[1][0], cr[1][1]); }
+      if (cr.length === 4) { g.moveTo(cr[2][0], cr[2][1]); g.lineTo(cr[3][0], cr[3][1]); }
     }
   }
-  ctx.stroke();
-  ctx.strokeStyle = 'rgba(255,255,255,.8)'; ctx.fillStyle = 'rgba(255,255,255,.8)'; ctx.lineWidth = 1.5 / s;
+  g.stroke();
+  g.strokeStyle = 'rgba(255,255,255,.8)'; g.fillStyle = 'rgba(255,255,255,.8)'; g.lineWidth = 1.5 / sFit; g.lineCap = 'round';
   for (let j = 1; j < ny - 1; j += 2) for (let i = 1; i < nx - 1; i += 2) {
     const x = x0 + i * step, y = y0 + j * step; if (!inPoly(x, y, G.poly)) continue;
     const q = G.sample(x, y), sl = Math.hypot(q.gx, q.gy); if (sl < 0.004) continue;
     const L1 = Math.min(1.8, 0.35 + sl * 40), ux = -q.gx / sl, uy = -q.gy / sl, ex = x + ux * L1 / 2, ey = y + uy * L1 / 2;
-    ctx.beginPath(); ctx.moveTo(x - ux * L1 / 2, y - uy * L1 / 2); ctx.lineTo(ex, ey); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(ex, ey); ctx.lineTo(ex - ux * .35 - uy * .22, ey - uy * .35 + ux * .22); ctx.lineTo(ex - ux * .35 + uy * .22, ey - uy * .35 - ux * .22); ctx.fill();
+    g.beginPath(); g.moveTo(x - ux * L1 / 2, y - uy * L1 / 2); g.lineTo(ex, ey); g.stroke();
+    g.beginPath(); g.moveTo(ex, ey); g.lineTo(ex - ux * .35 - uy * .22, ey - uy * .35 + ux * .22); g.lineTo(ex - ux * .35 + uy * .22, ey - uy * .35 - ux * .22); g.fill();
   }
-  ctx.restore();
+  g.restore();
+  return gBG = { k, c, bx0, by0, bw, bh };
+}
+// where the camera should sit: ball-to-cup line pointing up the screen, green fitted between the glass bars
+function greenView(G, b, p) {
+  const W = cv.clientWidth, a = Math.PI / 2 - Math.atan2(p[1] - b[1], p[0] - b[0]);
+  const ca = Math.cos(a), sa = Math.sin(a), rot = q => [ca * q[0] - sa * q[1], sa * q[0] + ca * q[1]];
+  const pts = [...G.poly, b, p].map(rot), xs = pts.map(q => q[0]), ys = pts.map(q => q[1]);
+  const X0 = Math.min(...xs) - 2, X1 = Math.max(...xs) + 2, Y0 = Math.min(...ys) - 2, Y1 = Math.max(...ys) + 2;
+  const cr = cv.getBoundingClientRect(), tb = $('green').querySelector('.gtop').getBoundingClientRect(), bb = $('green').querySelector('.gbot').getBoundingClientRect();
+  const top = tb.bottom - cr.top + 12, bot = Math.max(top + 160, bb.top - cr.top - 12);
+  const s = Math.min((W - 24) / (X1 - X0), (bot - top) / (Y1 - Y0)), Xc = (X0 + X1) / 2, Yc = (Y0 + Y1) / 2;
+  return { a, s, cx: ca * Xc + sa * Yc, cy: -sa * Xc + ca * Yc, sy: (top + bot) / 2 };
+}
+const ease = u => 1 - Math.pow(1 - u, 3);
+function lerpView(A, B, u) {
+  let da = (B.a - A.a) % (2 * Math.PI); if (da > Math.PI) da -= 2 * Math.PI; if (da < -Math.PI) da += 2 * Math.PI;
+  return { a: A.a + da * u, s: A.s + (B.s - A.s) * u, cx: A.cx + (B.cx - A.cx) * u, cy: A.cy + (B.cy - A.cy) * u, sy: A.sy + (B.sy - A.sy) * u };
+}
+const gKick = () => { if (!gRaf) gRaf = requestAnimationFrame(gFrame); };
+const gPos = G => gLive ? [gLive.ball, gLive.pin] : [greenBall(G), greenPin(G)];
+// full refresh: re-aim the camera (gliding there), solve the putt properly and paint
+function drawGreen() {
+  const G = gridFor(st.c, st.h); if (!G || !isOpen('green')) return;
+  if (gDrag) return gKick();
+  const [b, p] = gPos(G), to = greenView(G, b, p), k = st.c + '-' + st.h;
+  if (!gV || gV.k !== k) { gV = { ...to, k }; gAnim = null; }
+  else if (Math.abs(to.a - gV.a) + Math.abs(to.s - gV.s) / to.s + Math.hypot(to.cx - gV.cx, to.cy - gV.cy) > 0.002) gAnim = { from: { ...gV }, to: { ...to, k }, t0: performance.now(), dur: 450 };
+  greenSolve(G, b, p, false);
+  gKick();
+}
+function greenSolve(G, b, p, quick) {
+  const key = [b, p, S.stimp].join();
+  if (solved && solved.key === key && (quick || !solved.quick)) return;
+  const t = performance.now(), r = solvePutt(G, b, p, quick);
+  if (quick) gSlow = performance.now() - t > 14;
+  solved = { key, quick, sol: r };
+}
+function gFrame() {
+  gRaf = 0; const G = gridFor(st.c, st.h); if (!G || !isOpen('green')) return;
+  const now = performance.now(); let more = false;
+  if (gAnim) { const u = Math.min(1, (now - gAnim.t0) / gAnim.dur); gV = { ...lerpView(gAnim.from, gAnim.to, ease(u)), k: gAnim.to.k }; if (u < 1) more = true; else gAnim = null; }
+  if (gDrag) {
+    const g = gDrag, u = g.glide ? Math.min(1, (now - g.glide.t0) / 160) : 1, e = ease(u);
+    gLive[g.who] = g.glide ? [g.glide.from[0] + (g.want[0] - g.glide.from[0]) * e, g.glide.from[1] + (g.want[1] - g.glide.from[1]) * e] : g.want;
+    if (u < 1) more = true; else g.glide = null;
+    if (!gSlow || now - gQuickAt > 110) { gQuickAt = now; greenSolve(G, gLive.ball, gLive.pin, true); }
+  }
+  gPaint(G);
+  if (more) gKick();
+}
+function gPaint(G) {
+  if (!gV) return;
+  const dpr = window.devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight;
+  if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+  const { a, s, cx, cy, sy } = gV, ca = Math.cos(a), sa = Math.sin(a);
+  const m = [s * ca, -s * sa, -s * sa, -s * ca, W / 2 - s * (ca * cx - sa * cy), sy + s * (sa * cx + ca * cy)];
+  gM = m; gT = new DOMMatrix(m).inverse();
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height);
+  ctx.setTransform(...m.map(v => v * dpr));
+  const bg = greenBG(G); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(bg.c, bg.bx0, bg.by0, bg.bw, bg.bh);
   ctx.beginPath(); G.poly.forEach((q, i) => i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1])); ctx.closePath();
   ctx.strokeStyle = '#e9ffd8'; ctx.lineWidth = 2 / s; ctx.stroke();
-  const key = [st.c, st.h, b, p, S.stimp].join();
-  if (key !== solveKey) { solveKey = key; solved = solvePutt(G, b, p); }
-  const sol = solved;
+  const [b, p] = gPos(G), fresh = solved && solved.key === [b, p, S.stimp].join(), sol = fresh ? solved.sol : null;
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   if (sol) {
     ctx.setLineDash([4 / s, 4 / s]); ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = 1.5 / s;
     ctx.beginPath(); ctx.moveTo(b[0], b[1]); ctx.lineTo(sol.aim[0], sol.aim[1]); ctx.stroke(); ctx.setLineDash([]);
-    ctx.strokeStyle = '#fff'; ctx.lineWidth = 3 / s; ctx.lineJoin = 'round'; ctx.beginPath();
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 3 / s; ctx.beginPath();
     sol.path.forEach((q, i) => i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1])); ctx.stroke();
     ctx.fillStyle = '#8fdcff'; ctx.beginPath(); ctx.arc(sol.aim[0], sol.aim[1], 5 / s, 0, 7); ctx.fill();
+  } else if (Math.hypot(p[0] - b[0], p[1] - b[1]) > 0.15) {
+    ctx.setLineDash([4 / s, 5 / s]); ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 2 / s;
+    ctx.beginPath(); ctx.moveTo(b[0], b[1]); ctx.lineTo(p[0], p[1]); ctx.stroke(); ctx.setLineDash([]);
   }
-  ctx.fillStyle = '#111'; ctx.beginPath(); ctx.arc(p[0], p[1], Math.max(0.054, 5 / s), 0, 7); ctx.fill();
-  ctx.strokeStyle = '#fff'; ctx.lineWidth = 2 / s; ctx.stroke();
-  ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(b[0], b[1], 7 / s, 0, 7); ctx.fill();
-  ctx.strokeStyle = '#1d6fe0'; ctx.lineWidth = 3 / s; ctx.stroke();
-  const dz = (G.sample(p[0], p[1]).z - G.sample(b[0], b[1]).z) * 39.37;
-  $('pDist').textContent = sol ? `${Math.round(sol.D * FT)} ft` : '–';
+  const lift = who => gDrag && gDrag.who === who;
+  for (const who of ['pin', 'ball']) {
+    const q = who === 'pin' ? p : b, up = lift(who);
+    if (up) { ctx.fillStyle = 'rgba(255,255,255,.22)'; ctx.beginPath(); ctx.arc(q[0], q[1], 24 / s, 0, 7); ctx.fill(); }
+    if (who === 'pin') {
+      ctx.fillStyle = '#111'; ctx.beginPath(); ctx.arc(q[0], q[1], Math.max(0.054, (up ? 7 : 5) / s), 0, 7); ctx.fill();
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 2 / s; ctx.stroke();
+    } else {
+      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(q[0], q[1], (up ? 10 : 7) / s, 0, 7); ctx.fill();
+      ctx.strokeStyle = '#1d6fe0'; ctx.lineWidth = 3 / s; ctx.stroke();
+    }
+  }
+  const dz = (G.sample(p[0], p[1]).z - G.sample(b[0], b[1]).z) * 39.37, D = Math.hypot(p[0] - b[0], p[1] - b[1]);
+  $('pDist').textContent = D < 0.15 ? '–' : `${Math.round(D * FT)} ft`;
   $('pElev').textContent = Math.abs(dz) < 0.5 ? 'Flat' : `${Math.abs(dz).toFixed(0)}″ ${dz > 0 ? 'up' : 'down'}`;
   $('pStimp').textContent = S.stimp;
-  if (sol) {
+  if (D < 0.15) { $('pAim').textContent = 'Ball is at the cup'; $('pPace').textContent = '–'; }
+  else if (sol) {
     const inch = Math.abs(sol.off) * 39.37, cups = inch / 4.25;
     $('pAim').textContent = !sol.holed ? 'No clean line: check ball and pin spots' : inch < 1.5 ? 'Straight at the cup' :
       `${inch < 12 ? Math.round(inch) + ' in' : (inch / 12).toFixed(1) + ' ft'} ${sol.off > 0 ? 'left' : 'right'} (${cups.toFixed(1)} cups) · breaks ${sol.off > 0 ? 'left to right' : 'right to left'}`;
     $('pPace').textContent = `${Math.round(sol.flat * FT)} ft`;
-  } else { $('pAim').textContent = 'Ball is at the cup'; $('pPace').textContent = '–'; }
+  }
 }
-let dragging = false;
-function greenTap(e) {
-  if (!gT) return; const r = cv.getBoundingClientRect(), G = gridFor(st.c, st.h);
-  const q = gT.transformPoint(new DOMPoint((e.clientX - r.left) * gT.dpr, (e.clientY - r.top) * gT.dpr));
-  const ll = G.P.i([q.x, q.y]);
-  if (st.gmode === 'pin') pins[pinKey()] = ll; else pins['gb' + pinKey()] = ll;
-  LS.set('pins', pins); requestAnimationFrame(drawGreen);
+// drag the ball or the pin: grab whichever is under your finger, or tap anywhere to glide the selected one there
+function gLocal(e) { const r = cv.getBoundingClientRect(), q = gT.transformPoint(new DOMPoint(e.clientX - r.left, e.clientY - r.top)); return [q.x, q.y]; }
+function gSetMode(who) { st.gmode = who; document.querySelectorAll('[data-g]').forEach(x => x.setAttribute('aria-pressed', x.dataset.g === who)); }
+cv.addEventListener('pointerdown', e => {
+  if (!gT || gDrag) return; const G = gridFor(st.c, st.h); if (!G) return;
+  e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch (_) {}
+  const r = cv.getBoundingClientRect(), sx = e.clientX - r.left, sy = e.clientY - r.top;
+  const b = greenBall(G), p = greenPin(G), scr = q => [gM[0] * q[0] + gM[2] * q[1] + gM[4], gM[1] * q[0] + gM[3] * q[1] + gM[5]];
+  const db = Math.hypot(scr(b)[0] - sx, scr(b)[1] - sy), dp = Math.hypot(scr(p)[0] - sx, scr(p)[1] - sy), at = gLocal(e);
+  gAnim = null; gLive = { ball: b, pin: p };
+  if (Math.min(db, dp) < 44) {
+    const who = db <= dp ? 'ball' : 'pin', o = who === 'ball' ? b : p; gSetMode(who);
+    gDrag = { id: e.pointerId, who, off: [at[0] - o[0], at[1] - o[1]], want: o, glide: null };
+  } else {
+    const who = st.gmode === 'pin' ? 'pin' : 'ball';
+    gDrag = { id: e.pointerId, who, off: [0, 0], want: at, glide: { from: gLive[who], t0: performance.now() } };
+  }
+  gKick();
+});
+cv.addEventListener('pointermove', e => {
+  if (!gDrag || e.pointerId !== gDrag.id) return;
+  const at = gLocal(e); gDrag.want = [at[0] - gDrag.off[0], at[1] - gDrag.off[1]]; gKick();
+});
+function gDrop(e) {
+  if (!gDrag || e.pointerId !== gDrag.id) return;
+  const G = gridFor(st.c, st.h), g = gDrag, q = g.want;
+  if (g.who === 'pin') pins[pinKey()] = G.P.i(q); else pins['gb' + pinKey()] = G.P.i(q);
+  gDrag = null; gLive = null; LS.set('pins', pins);
+  gPaint(G);
+  setTimeout(() => { drawGreen(); schedule(); }, 0);
 }
-cv.addEventListener('pointerdown', e => { dragging = true; cv.setPointerCapture(e.pointerId); greenTap(e); });
-cv.addEventListener('pointermove', e => { if (dragging) greenTap(e); });
-cv.addEventListener('pointerup', () => { dragging = false; });
+cv.addEventListener('pointerup', gDrop); cv.addEventListener('pointercancel', gDrop);
 
 /* ---------- scorecard ---------- */
 let round = LS.get('round', null) || { start: today, h: {} };
@@ -910,10 +999,10 @@ $('gpsBtn').onclick = () => { st.useGps = true; st.ball = null; schedule(); requ
 $('recBtn').onclick = () => orient(true);
 $('slopeBtn').onclick = () => { S.slope = !S.slope; saveS(); schedule(); };
 
-$('readBtn').onclick = () => { if (!hole().grid) return; $('gTitle').textContent = `Hole ${hole().n} green`; openSheet('green'); requestAnimationFrame(drawGreen); };
+$('readBtn').onclick = () => { if (!hole().grid) return; $('gTitle').textContent = `Hole ${hole().n} green`; gV = null; openSheet('green'); requestAnimationFrame(drawGreen); };
 $('gClose').onclick = () => closeSheet('green');
 $('stimpIn').value = S.stimp;
-$('stimpIn').oninput = e => { S.stimp = +e.target.value; saveS(); requestAnimationFrame(drawGreen); };
+$('stimpIn').oninput = e => { S.stimp = +e.target.value; saveS(); drawGreen(); };
 addEventListener('resize', () => { if (isOpen('green')) drawGreen(); });
 
 $('mwD').innerHTML = COMPASS.map((c, i) => `<option value="${i * 22.5}">${c}</option>`).join('');
@@ -948,7 +1037,7 @@ function fillScreen() {
 fillScreen(); addEventListener('resize', () => setTimeout(fillScreen, 50)); addEventListener('orientationchange', () => setTimeout(fillScreen, 300));
 
 /* always run the newest version: Safari and home-screen apps can hold an old copy */
-const BUILD = '1797620020390';
+const BUILD = '1797630048965';
 (async () => {
   try {
     const t = await (await fetch(location.pathname + '?check=' + Date.now(), { cache: 'no-store' })).text();
