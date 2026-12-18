@@ -565,7 +565,6 @@ function drawHole(animate) {
   h.bunkers.forEach(b => L.polygon(b, { color: '#f3d9b1', weight: 1.5, fillColor: '#f3d9b1', fillOpacity: .3, interactive: false }).addTo(lyr));
   h.tees.forEach(t => L.polygon(t.poly, { color: '#fff', weight: 1, fillOpacity: .12, interactive: false }).addTo(lyr));
   if (h.green) L.polygon(h.green, { color: '#d6ffb3', weight: 2, fillColor: '#7dd36b', fillOpacity: .28, interactive: false }).addTo(lyr);
-  L.polyline(h.line, { color: '#fff', weight: 2, dashArray: '3 9', opacity: .55, interactive: false }).addTo(lyr);
   orient(animate);
   const len = h.tees.length ? yd(dist(h.tees[0].c, pinOf(h))) : yd(h.line.slice(1).reduce((s, p, i) => s + dist(h.line[i], p), 0));
   $('hTitle').textContent = h.n; $('holeT').setAttribute('aria-label', `Hole ${h.n}, par ${h.par}`);
@@ -946,7 +945,7 @@ function fillScreen() {
 // fillScreen() disabled: on iPhone the strip under the page is not drawable, so stretching only pushed the bar off screen
 
 /* always run the newest version: Safari and home-screen apps can hold an old copy */
-const BUILD = '1797618690810';
+const BUILD = '1797618949424';
 (async () => {
   try {
     const t = await (await fetch(location.pathname + '?check=' + Date.now(), { cache: 'no-store' })).text();
