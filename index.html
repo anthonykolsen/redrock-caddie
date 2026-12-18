@@ -440,7 +440,8 @@ function playsLike(rawYd, from, to) {
 
 /* ---------- map ---------- */
 const map = L.map('map', { rotate: true, bearing: 0, touchRotate: false, shiftKeyRotate: false, rotateControl: false, zoomControl: false, attributionControl: true, zoomSnap: 0, zoomDelta: 0.5, wheelPxPerZoomLevel: 90, inertiaDeceleration: 2200, bounceAtZoomLimits: false }).setView(CENTER, 16);
-L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 21, maxNativeZoom: 19, keepBuffer: 4, updateWhenZooming: false, attribution: 'Imagery © Esri · Course © OpenStreetMap' }).addTo(map);
+// Esri 'Clarity' imagery: newer and sharper over Sand Hollow than the standard layer
+L.tileLayer('https://clarity.maptiles.arcgis.com/arcgis/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 21, maxNativeZoom: 19, crossOrigin: false, keepBuffer: 4, updateWhenZooming: false, attribution: 'Imagery © Esri · Course © OpenStreetMap' }).addTo(map);
 const lyr = L.layerGroup().addTo(map);
 const icon = (cls, size) => L.divIcon({ className: '', html: `<div class="${cls}"></div>`, iconSize: size, iconAnchor: [size[0] / 2, size[1] / 2] });
 const lblIcon = cls => L.divIcon({ className: '', html: `<span class="dlbl ${cls}"></span>`, iconSize: [0, 0] });
@@ -466,7 +467,7 @@ function orient(animate) {
   const b = ballPos(), p = pinOf(hole()), D = Math.max(dist(b, p), 40);
   const hud = $('hud').getBoundingClientRect(), dock = $('dock').querySelector('.bar').getBoundingClientRect(), H = innerHeight;
   const top = hud.bottom + 44, bot = dock.top - 22, band = Math.max(160, bot - top);
-  const z = Math.min(19.5, Math.log2(156543.03 * Math.cos(b[0] * RAD) * band / (D * 1.04)));
+  const z = Math.min(18.7, Math.log2(156543.03 * Math.cos(b[0] * RAD) * band / (D * 1.04)));
   const mpp = 156543.03 * Math.cos(b[0] * RAD) / 2 ** z;
   const dy = (top + bot) / 2 - H / 2; // how far below screen centre the band's centre sits
   const P = proj(b), pp = P.f(p), L0 = Math.hypot(pp[0], pp[1]) || 1, m = [pp[0] / 2, pp[1] / 2];
