@@ -80,9 +80,9 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 /* solid black tab bar along the bottom edge */
 #dock{left:0;right:0;bottom:0;max-width:none;gap:8px}
 #dock .drow{padding:0 8px}
-#dock .bar{background:#000;-webkit-backdrop-filter:none;backdrop-filter:none;border:0;border-top:.5px solid rgba(255,255,255,.14);box-shadow:none;border-radius:0;padding:8px 10px calc(var(--sab) + 8px);gap:8px;max-width:none}
+#dock .bar{background:#000;-webkit-backdrop-filter:none;backdrop-filter:none;border:0;border-top:.5px solid rgba(255,255,255,.14);box-shadow:none;border-radius:0;padding:8px 10px var(--barpad,calc(var(--sab) + 8px));gap:8px;max-width:none}
 #dock .bar:before,#dock .bar:after{display:none}
-.strip #dock .bar{padding-bottom:2px}
+
 #dock .seg{background:#1c1c1e}
 #dock .seg button{color:rgba(255,255,255,.75)}
 #dock .seg button[aria-pressed=true]{background:#fff;color:#000;box-shadow:none}
@@ -933,20 +933,22 @@ addEventListener('keydown', e => { if (e.key === 'Escape') ['score', 'card', 'gr
 /* Home Screen app fix: with the see-through status bar, iPhone reports a page height that is short by the
    status bar's height, which left a black strip at the bottom. Size everything to the real screen instead. */
 function fillScreen() {
-  const probe = document.createElement('div'); probe.style.cssText = 'position:fixed;top:0;height:env(safe-area-inset-top)';
-  document.body.appendChild(probe); const sat = probe.offsetHeight; probe.remove();
+  // In a Home Screen app iPhone can leave a strip under the page that it paints with the page background (black),
+  // and its height varies between launches. Measure it and only pad the bar for whatever part of the
+  // home-indicator area the strip doesn't already cover, so the buttons sit right on the bottom edge.
+  const probe = document.createElement('div'); probe.style.cssText = 'position:fixed;top:0;height:env(safe-area-inset-bottom)';
+  document.body.appendChild(probe); const sab = probe.offsetHeight; probe.remove();
   const standalone = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
   const portrait = innerHeight >= innerWidth;
   const full = portrait ? Math.max(screen.width, screen.height) : Math.min(screen.width, screen.height);
-  const gap = (standalone && sat > 0 && full - innerHeight > 4 && full - innerHeight <= sat + 4) ? full - innerHeight : 0;
-  // iPhone paints that strip with the page background (black), so it joins the bottom bar;
-  // the home indicator sits in the strip, so the bar no longer needs its own bottom inset
-  document.documentElement.classList.toggle('strip', gap > 0);
+  const gap = standalone ? Math.max(0, full - innerHeight) : 0;
+  const pad = standalone ? Math.max(4, sab - gap + 4) : sab + 8;
+  document.documentElement.style.setProperty('--barpad', pad + 'px');
 }
 fillScreen(); addEventListener('resize', () => setTimeout(fillScreen, 50)); addEventListener('orientationchange', () => setTimeout(fillScreen, 300));
 
 /* always run the newest version: Safari and home-screen apps can hold an old copy */
-const BUILD = '1797619834785';
+const BUILD = '1797620020390';
 (async () => {
   try {
     const t = await (await fetch(location.pathname + '?check=' + Date.now(), { cache: 'no-store' })).text();
