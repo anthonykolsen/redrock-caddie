@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#000000">
 <title>Redrock Caddie</title>
@@ -21,8 +23,9 @@
   --spring:cubic-bezier(.32,.72,0,1);
   --sab:env(safe-area-inset-bottom);--sat:env(safe-area-inset-top)}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
-html,body{height:100%;margin:0;background:#2b2118}
-body{background:#000;color:var(--ink);font:17px/1.35 var(--font);letter-spacing:-.01em;-webkit-font-smoothing:antialiased;overflow:hidden;overscroll-behavior:none;-webkit-user-select:none;user-select:none}
+html{height:100%;background:#2b2118}
+body{height:100%;min-height:100dvh;margin:0}
+body{background:#2b2118;color:var(--ink);font:17px/1.35 var(--font);letter-spacing:-.01em;-webkit-font-smoothing:antialiased;overflow:hidden;overscroll-behavior:none;-webkit-user-select:none;user-select:none}
 button,select,input{font:inherit;color:inherit;letter-spacing:inherit}
 button{border:0;background:var(--fill);border-radius:999px;min-height:44px;padding:0 16px;cursor:pointer;transition:transform .35s var(--spring),background-color .25s,opacity .2s}
 button:active{transform:scale(.94);opacity:.85}
@@ -35,7 +38,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
   -webkit-backdrop-filter:blur(28px) saturate(190%);backdrop-filter:blur(28px) saturate(190%);
   border:.5px solid rgba(255,255,255,.32);
   box-shadow:inset 0 1px 0 rgba(255,255,255,.5),inset 0 -1px 1px rgba(255,255,255,.08),inset 0 0 18px rgba(255,255,255,.06),0 10px 34px rgba(0,0,0,.32),0 2px 6px rgba(0,0,0,.18)}
-#map{position:fixed;left:0;right:0;top:0;bottom:0;height:100vh;height:100lvh;background:#2b2118}
+#map{position:fixed;inset:0;background:#2b2118}
 
 /* top strip */
 #hud{position:fixed;z-index:500;left:8px;right:8px;top:calc(var(--sat) + 20px);padding:0 2px;max-width:480px;margin:0 auto;border-radius:22px}
@@ -930,7 +933,7 @@ function fillScreen() {
 // fillScreen() disabled: on iPhone the strip under the page is not drawable, so stretching only pushed the bar off screen
 
 /* always run the newest version: Safari and home-screen apps can hold an old copy */
-const BUILD = '1797618551492';
+const BUILD = '1797618625522';
 (async () => {
   try {
     const t = await (await fetch(location.pathname + '?check=' + Date.now(), { cache: 'no-store' })).text();

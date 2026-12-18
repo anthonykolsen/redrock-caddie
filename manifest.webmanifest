@@ -1,0 +1,10 @@
+{
+  "name": "Redrock Caddie",
+  "short_name": "Caddie",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#2b2118",
+  "theme_color": "#2b2118"
+}
