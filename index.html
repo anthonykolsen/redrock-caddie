@@ -26,40 +26,40 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 .glass{background:var(--glass);-webkit-backdrop-filter:blur(16px) saturate(1.3);backdrop-filter:blur(16px) saturate(1.3);border:1px solid var(--line);border-radius:20px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
 #map{position:fixed;inset:0;background:#6b4a33}
 
-/* top distance widget */
-#hud{position:fixed;z-index:500;left:8px;right:8px;top:calc(var(--sat) + 6px);padding:4px 6px 6px;max-width:520px;margin:0 auto;border-radius:16px}
-.hrow{display:flex;align-items:center;gap:6px}
-.hrow button{width:44px;min-height:30px;padding:0;border:0;background:rgba(255,247,238,.08);font-size:20px;line-height:1;border-radius:10px}
-#holeT{flex:1;text-align:center;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#holeT b{font:700 18px/1 "Barlow Condensed"}
-#holeT span{font-size:13px;color:var(--mute);margin-left:6px}
-.fcb{display:grid;grid-template-columns:1fr 1.3fr 1fr 1.1fr;align-items:end;text-align:center;margin-top:2px}
-.fcb small{display:block;font-size:12px;color:var(--mute);line-height:1.2}
-.fcb .cond{font-size:24px;font-weight:600;line-height:1}
-.fcb .mid .cond{font-size:38px;font-weight:700;line-height:.95}
-.fcb .plays{border-left:1px solid var(--line)}
-.fcb .plays .cond{font-size:30px;font-weight:700;color:var(--sand)}
-#tgt{display:none;align-items:center;gap:8px;margin-top:6px;padding:2px 4px 2px 10px;border-radius:12px;border:1px dashed var(--sky);font-size:14px}
-#tgt b{font:700 22px/1 "Barlow Condensed";color:var(--sky)}
-#tgt button{margin-left:auto;min-height:34px;padding:0 10px;font-size:13px}
+/* top distance strip: one slim row */
+#hud{position:fixed;z-index:500;left:6px;right:6px;top:calc(var(--sat) + 6px);padding:3px;max-width:520px;margin:0 auto;border-radius:14px}
+.hrow{display:flex;align-items:center;gap:2px}
+.hrow button{width:30px;min-height:42px;padding:0;border:0;background:rgba(255,247,238,.08);font-size:20px;line-height:1;border-radius:10px;flex:none}
+#holeT{flex:none;width:42px;text-align:center;line-height:1}
+#holeT b{font:700 22px/1 "Barlow Condensed";display:block}
+#holeT span{font-size:12px;color:var(--mute)}
+.d{flex:1;text-align:center;line-height:1}
+.d small{display:block;font-size:12px;color:var(--mute);line-height:1.15}
+.d .cond{font-size:22px;font-weight:600;line-height:1}
+.d.mid .cond{font-size:30px;font-weight:700}
+.d.plays{border-left:1px solid var(--line)}
+.d.plays .cond{font-size:24px;font-weight:700;color:var(--sand)}
+#tgt{display:none;align-items:center;gap:8px;margin:3px 2px 0;padding:1px 3px 1px 10px;border-radius:10px;border:1px dashed var(--sky);font-size:13px}
+#tgt b{font:700 19px/1 "Barlow Condensed";color:var(--sky)}
+#tgt button{margin-left:auto;min-height:30px;padding:0 10px;font-size:13px;border-radius:9px}
 
-/* bottom dock */
-#dock{position:fixed;z-index:500;left:10px;right:10px;bottom:calc(var(--sab) + 10px);max-width:560px;margin:0 auto;display:flex;flex-direction:column;gap:8px;pointer-events:none}
+/* bottom: one slim row */
+#dock{position:fixed;z-index:500;left:6px;right:6px;bottom:calc(var(--sab) + 6px);max-width:520px;margin:0 auto;display:flex;flex-direction:column;align-items:stretch;gap:6px;pointer-events:none}
 #dock>*{pointer-events:auto}
-.drow{display:flex;gap:8px;align-items:center}
-.seg{display:flex;padding:3px;gap:2px;border-radius:14px}
-.seg button{border:0;background:none;min-height:38px;padding:0 12px;font-size:14px;border-radius:11px}
+.drow{display:flex;gap:6px;justify-content:flex-end;pointer-events:none}
+.drow>*{pointer-events:auto}
+#gpsBtn,#recBtn{font-size:13px;min-height:36px;padding:0 12px;border-radius:12px}
+#gpsTxt{font-size:12px;color:var(--mute);padding:4px 9px;border-radius:999px}
+#gpsTxt:empty{display:none}
+.bar{display:flex;gap:5px;padding:4px;border-radius:16px;align-items:center}
+.seg{display:flex;gap:1px;background:rgba(255,247,238,.06);border-radius:12px;padding:2px}
+.seg button{border:0;background:none;min-height:38px;padding:0 9px;font-size:13px;border-radius:10px}
 .seg button[aria-pressed=true]{background:var(--sand);color:var(--rock);font-weight:600}
-#gpsBtn,#recBtn{font-size:14px;min-height:42px}
-#recBtn{margin-left:auto}#recBtn+#gpsBtn{margin-left:0}
-#recBtn[style*="none"]+#gpsBtn{margin-left:auto}
-#gpsTxt{margin-left:auto;font-size:13px;color:var(--mute);padding:6px 10px;border-radius:999px;text-align:right}
-.bar{display:flex;gap:8px;padding:8px}
-#readBtn{flex:1;font-size:18px;min-height:52px;border-radius:16px}
-#scorePill{min-width:84px;min-height:52px;line-height:1.05;border-radius:16px;padding:0 10px}
-#scorePill small{display:block;font-size:12px;color:var(--mute)}
-#scorePill b{font:700 22px/1 "Barlow Condensed"}
-#setBtn{width:52px;min-height:52px;padding:0;border-radius:16px;display:grid;place-items:center}
+#readBtn{flex:1;font-size:14px;min-height:42px;padding:0 8px;border-radius:12px}
+#scorePill{min-width:50px;min-height:42px;line-height:1;border-radius:12px;padding:0 6px}
+#scorePill small{display:block;font-size:11px;color:var(--mute)}
+#scorePill b{font:700 18px/1 "Barlow Condensed"}
+#setBtn{width:42px;min-height:42px;padding:0;border-radius:12px;display:grid;place-items:center;flex:none}
 
 /* sheets */
 .sheet{position:fixed;inset:0;z-index:1000;background:var(--rock);display:flex;flex-direction:column;padding:calc(var(--sat) + 10px) 14px calc(14px + var(--sab));overflow:auto;transform:translateY(104%);visibility:hidden;transition:transform .32s var(--ease),visibility 0s linear .32s;-webkit-user-select:text;user-select:text}
@@ -142,14 +142,12 @@ table.sc{width:100%;border-collapse:collapse;font-size:16px;text-align:center}
 <div id="hud" class="glass" aria-live="polite">
   <div class="hrow">
     <button id="prev" aria-label="Previous hole">‹</button>
-    <div id="holeT"><b id="hTitle">Hole 1</b><span id="hSub">Par 4</span></div>
+    <div id="holeT"><b id="hTitle">1</b><span id="hSub">Par 4</span></div>
+    <div class="d"><small>Front</small><span class="cond" id="dF">–</span></div>
+    <div class="d mid"><small>Pin</small><span class="cond" id="dC">–</span></div>
+    <div class="d"><small>Back</small><span class="cond" id="dB">–</span></div>
+    <div class="d plays"><small id="plL">Plays</small><span class="cond" id="pl">–</span></div>
     <button id="next" aria-label="Next hole">›</button>
-  </div>
-  <div class="fcb">
-    <div><small>Front</small><span class="cond" id="dF">–</span></div>
-    <div class="mid"><small>Pin</small><span class="cond" id="dC">–</span></div>
-    <div><small>Back</small><span class="cond" id="dB">–</span></div>
-    <div class="plays"><small id="plL">Plays</small><span class="cond" id="pl">–</span></div>
   </div>
   <div id="tgt">
     <span>Target <b id="tD">–</b></span><span>to pin <b id="tP" style="color:var(--ink)">–</b></span>
@@ -159,19 +157,19 @@ table.sc{width:100%;border-collapse:collapse;font-size:16px;text-align:center}
 
 <div id="dock">
   <div class="drow">
-    <div class="seg glass" role="group" aria-label="Tap on map sets">
-      <button data-m="target" aria-pressed="true">Target</button>
-      <button data-m="ball" aria-pressed="false">My ball</button>
-      <button data-m="pin" aria-pressed="false">Pin</button>
-    </div>
     <button id="recBtn" class="glass" style="display:none">Recenter</button>
     <button id="gpsBtn" class="glass">Use GPS</button>
     <span id="gpsTxt" class="glass"></span>
   </div>
   <div class="bar glass">
-    <button class="pri" id="readBtn">Read the green</button>
+    <div class="seg" role="group" aria-label="Tap on map sets">
+      <button data-m="target" aria-pressed="true">Target</button>
+      <button data-m="ball" aria-pressed="false">Ball</button>
+      <button data-m="pin" aria-pressed="false">Pin</button>
+    </div>
+    <button class="pri" id="readBtn" aria-label="Read the green">Green</button>
     <button id="scorePill" aria-label="Enter score"><small id="totL">Score</small><b id="totV">–</b></button>
-    <button id="setBtn" aria-label="Settings"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>
+    <button id="setBtn" aria-label="Settings"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>
   </div>
 </div>
 
@@ -422,9 +420,9 @@ M.tgt.on('drag', e => { st.target = [e.latlng.lat, e.latlng.lng]; schedule(); })
 let orientedAt = null, userMoved = false, orienting = false;
 function orient(animate) {
   const b = ballPos(), p = pinOf(hole()), D = Math.max(dist(b, p), 40);
-  const hud = $('hud').getBoundingClientRect(), dock = $('dock').getBoundingClientRect(), H = innerHeight;
-  const top = hud.bottom + 64, bot = dock.top - 30, band = Math.max(160, bot - top);
-  const z = Math.min(19.5, Math.log2(156543.03 * Math.cos(b[0] * RAD) * band / (D * 1.12)));
+  const hud = $('hud').getBoundingClientRect(), dock = $('dock').querySelector('.bar').getBoundingClientRect(), H = innerHeight;
+  const top = hud.bottom + 44, bot = dock.top - 22, band = Math.max(160, bot - top);
+  const z = Math.min(19.5, Math.log2(156543.03 * Math.cos(b[0] * RAD) * band / (D * 1.04)));
   const mpp = 156543.03 * Math.cos(b[0] * RAD) / 2 ** z;
   const dy = (top + bot) / 2 - H / 2; // how far below screen centre the band's centre sits
   const P = proj(b), pp = P.f(p), L0 = Math.hypot(pp[0], pp[1]) || 1, m = [pp[0] / 2, pp[1] / 2];
@@ -450,8 +448,8 @@ function drawHole(animate) {
   L.polyline(h.line, { color: '#fff', weight: 2, dashArray: '3 9', opacity: .55, interactive: false }).addTo(lyr);
   orient(animate);
   const len = h.tees.length ? yd(dist(h.tees[0].c, pinOf(h))) : yd(h.line.slice(1).reduce((s, p, i) => s + dist(h.line[i], p), 0));
-  $('hTitle').textContent = 'Hole ' + h.n;
-  $('hSub').textContent = `Par ${h.par} · ${len} yd`;
+  $('hTitle').textContent = h.n; $('holeT').setAttribute('aria-label', `Hole ${h.n}, par ${h.par}`);
+  $('hSub').textContent = `Par ${h.par}`;
 }
 
 map.on('click', e => {
@@ -506,7 +504,7 @@ function render() {
     M.l1.setLatLng(mid(ball, T)); setLbl(M.l1, yd(dT), 't');
     M.l2.setLatLng(mid(T, pin)); setLbl(M.l2, yd(dist(T, pin)));
     $('tgt').style.display = 'flex'; setNum($('tD'), yd(dT)); setNum($('tP'), yd(dist(T, pin)));
-    $('plL').textContent = 'Plays (tgt)';
+    $('plL').textContent = 'Plays';
   } else {
     p = playsLike(dPin * YD, ball, pin);
     M.line.setLatLngs([ball, pin]); M.line.setStyle({ color: '#fff' });
