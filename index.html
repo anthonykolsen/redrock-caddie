@@ -82,7 +82,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 #dock .drow{padding:0 8px}
 #dock .bar{background:#000;-webkit-backdrop-filter:none;backdrop-filter:none;border:0;border-top:.5px solid rgba(255,255,255,.14);box-shadow:none;border-radius:0;padding:8px 10px calc(var(--sab) + 8px);gap:8px;max-width:none}
 #dock .bar:before,#dock .bar:after{display:none}
-.strip #dock .bar{padding-bottom:10px}
+.strip #dock .bar{padding-bottom:2px}
 #dock .seg{background:#1c1c1e}
 #dock .seg button{color:rgba(255,255,255,.75)}
 #dock .seg button[aria-pressed=true]{background:#fff;color:#000;box-shadow:none}
@@ -946,7 +946,7 @@ function fillScreen() {
 fillScreen(); addEventListener('resize', () => setTimeout(fillScreen, 50)); addEventListener('orientationchange', () => setTimeout(fillScreen, 300));
 
 /* always run the newest version: Safari and home-screen apps can hold an old copy */
-const BUILD = '1797619443578';
+const BUILD = '1797619834785';
 (async () => {
   try {
     const t = await (await fetch(location.pathname + '?check=' + Date.now(), { cache: 'no-store' })).text();
