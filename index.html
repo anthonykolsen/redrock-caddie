@@ -23,9 +23,9 @@
   --spring:cubic-bezier(.32,.72,0,1);
   --sab:env(safe-area-inset-bottom);--sat:env(safe-area-inset-top)}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
-html{height:100%;background:#2b2118}
+html{height:100%;background:#000}
 body{height:100%;min-height:100dvh;margin:0}
-body{background:#2b2118;color:var(--ink);font:17px/1.35 var(--font);letter-spacing:-.01em;-webkit-font-smoothing:antialiased;overflow:hidden;overscroll-behavior:none;-webkit-user-select:none;user-select:none}
+body{background:#000;color:var(--ink);font:17px/1.35 var(--font);letter-spacing:-.01em;-webkit-font-smoothing:antialiased;overflow:hidden;overscroll-behavior:none;-webkit-user-select:none;user-select:none}
 button,select,input{font:inherit;color:inherit;letter-spacing:inherit}
 button{border:0;background:var(--fill);border-radius:999px;min-height:44px;padding:0 16px;cursor:pointer;transition:transform .35s var(--spring),background-color .25s,opacity .2s}
 button:active{transform:scale(.94);opacity:.85}
@@ -82,6 +82,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 #dock .drow{padding:0 8px}
 #dock .bar{background:#000;-webkit-backdrop-filter:none;backdrop-filter:none;border:0;border-top:.5px solid rgba(255,255,255,.14);box-shadow:none;border-radius:0;padding:8px 10px calc(var(--sab) + 8px);gap:8px;max-width:none}
 #dock .bar:before,#dock .bar:after{display:none}
+.strip #dock .bar{padding-bottom:10px}
 #dock .seg{background:#1c1c1e}
 #dock .seg button{color:rgba(255,255,255,.75)}
 #dock .seg button[aria-pressed=true]{background:#fff;color:#000;box-shadow:none}
@@ -938,14 +939,14 @@ function fillScreen() {
   const portrait = innerHeight >= innerWidth;
   const full = portrait ? Math.max(screen.width, screen.height) : Math.min(screen.width, screen.height);
   const gap = (standalone && sat > 0 && full - innerHeight > 4 && full - innerHeight <= sat + 4) ? full - innerHeight : 0;
-  document.documentElement.style.setProperty('--gap', gap + 'px');
-  $('map').style.height = gap ? full + 'px' : '';
-  map.invalidateSize();
+  // iPhone paints that strip with the page background (black), so it joins the bottom bar;
+  // the home indicator sits in the strip, so the bar no longer needs its own bottom inset
+  document.documentElement.classList.toggle('strip', gap > 0);
 }
-// fillScreen() disabled: on iPhone the strip under the page is not drawable, so stretching only pushed the bar off screen
+fillScreen(); addEventListener('resize', () => setTimeout(fillScreen, 50)); addEventListener('orientationchange', () => setTimeout(fillScreen, 300));
 
 /* always run the newest version: Safari and home-screen apps can hold an old copy */
-const BUILD = '1797618949424';
+const BUILD = '1797619443578';
 (async () => {
   try {
     const t = await (await fetch(location.pathname + '?check=' + Date.now(), { cache: 'no-store' })).text();
