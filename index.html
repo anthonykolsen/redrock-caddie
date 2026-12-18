@@ -27,24 +27,19 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 #map{position:fixed;inset:0;background:#6b4a33}
 
 /* top distance widget */
-#hud{position:fixed;z-index:500;left:10px;right:10px;top:calc(var(--sat) + 8px);padding:8px 10px 10px;max-width:560px;margin:0 auto}
+#hud{position:fixed;z-index:500;left:8px;right:8px;top:calc(var(--sat) + 6px);padding:4px 6px 6px;max-width:520px;margin:0 auto;border-radius:16px}
 .hrow{display:flex;align-items:center;gap:6px}
-.hrow button{width:40px;min-height:40px;padding:0;border:0;background:rgba(255,247,238,.08);font-size:24px;line-height:1;border-radius:12px}
-#holeT{flex:1;text-align:center;line-height:1.05}
-#holeT b{font:700 24px/1 "Barlow Condensed";display:block}
-#holeT span{font-size:13px;color:var(--mute)}
-.fcb{display:grid;grid-template-columns:1fr 1.5fr 1fr;align-items:end;text-align:center;margin-top:4px}
-.fcb small{display:block;font-size:13px;color:var(--mute)}
-.fcb .cond{font-size:30px;font-weight:600;line-height:1}
-.fcb .mid .cond{font-size:58px;font-weight:700;line-height:.95}
-.pl{display:flex;align-items:center;gap:10px;margin-top:8px;padding:6px 10px;border-radius:14px;background:rgba(243,217,177,.12)}
-.pl small{font-size:13px;color:var(--mute)}
-.pl .cond{font-size:36px;font-weight:700;color:var(--sand);line-height:1}
-.pl .aim{margin-left:auto;font-size:14px;text-align:right;color:var(--ink)}
-.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;font-size:13px}
-.chips span{background:rgba(255,247,238,.08);border-radius:999px;padding:3px 9px;white-space:nowrap}
-.chips .up{color:#ffb4a0}.chips .dn{color:var(--sky)}
-#tgt{display:none;align-items:center;gap:8px;margin-top:8px;padding:4px 6px 4px 10px;border-radius:14px;border:1px dashed var(--sky);font-size:14px}
+.hrow button{width:44px;min-height:30px;padding:0;border:0;background:rgba(255,247,238,.08);font-size:20px;line-height:1;border-radius:10px}
+#holeT{flex:1;text-align:center;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#holeT b{font:700 18px/1 "Barlow Condensed"}
+#holeT span{font-size:13px;color:var(--mute);margin-left:6px}
+.fcb{display:grid;grid-template-columns:1fr 1.3fr 1fr 1.1fr;align-items:end;text-align:center;margin-top:2px}
+.fcb small{display:block;font-size:12px;color:var(--mute);line-height:1.2}
+.fcb .cond{font-size:24px;font-weight:600;line-height:1}
+.fcb .mid .cond{font-size:38px;font-weight:700;line-height:.95}
+.fcb .plays{border-left:1px solid var(--line)}
+.fcb .plays .cond{font-size:30px;font-weight:700;color:var(--sand)}
+#tgt{display:none;align-items:center;gap:8px;margin-top:6px;padding:2px 4px 2px 10px;border-radius:12px;border:1px dashed var(--sky);font-size:14px}
 #tgt b{font:700 22px/1 "Barlow Condensed";color:var(--sky)}
 #tgt button{margin-left:auto;min-height:34px;padding:0 10px;font-size:13px}
 
@@ -154,12 +149,8 @@ table.sc{width:100%;border-collapse:collapse;font-size:16px;text-align:center}
     <div><small>Front</small><span class="cond" id="dF">–</span></div>
     <div class="mid"><small>Pin</small><span class="cond" id="dC">–</span></div>
     <div><small>Back</small><span class="cond" id="dB">–</span></div>
+    <div class="plays"><small id="plL">Plays</small><span class="cond" id="pl">–</span></div>
   </div>
-  <div class="pl">
-    <div><small id="plL">Plays like</small><br><span class="cond" id="pl">–</span></div>
-    <div class="aim" id="aim"></div>
-  </div>
-  <div class="chips" id="adj"></div>
   <div id="tgt">
     <span>Target <b id="tD">–</b></span><span>to pin <b id="tP" style="color:var(--ink)">–</b></span>
     <button id="clrT">Clear</button>
@@ -460,7 +451,7 @@ function drawHole(animate) {
   orient(animate);
   const len = h.tees.length ? yd(dist(h.tees[0].c, pinOf(h))) : yd(h.line.slice(1).reduce((s, p, i) => s + dist(h.line[i], p), 0));
   $('hTitle').textContent = 'Hole ' + h.n;
-  $('hSub').textContent = `Par ${h.par} · ${len} yd${h.hcp ? ' · HCP ' + h.hcp : ''}`;
+  $('hSub').textContent = `Par ${h.par} · ${len} yd`;
 }
 
 map.on('click', e => {
@@ -515,16 +506,14 @@ function render() {
     M.l1.setLatLng(mid(ball, T)); setLbl(M.l1, yd(dT), 't');
     M.l2.setLatLng(mid(T, pin)); setLbl(M.l2, yd(dist(T, pin)));
     $('tgt').style.display = 'flex'; setNum($('tD'), yd(dT)); setNum($('tP'), yd(dist(T, pin)));
-    $('plL').textContent = 'Plays like, to target';
+    $('plL').textContent = 'Plays (tgt)';
   } else {
     p = playsLike(dPin * YD, ball, pin);
     M.line.setLatLngs([ball, pin]); M.line.setStyle({ color: '#fff' });
     M.l1.setLatLng(mid(ball, pin)); setLbl(M.l1, yd(dPin));
-    $('tgt').style.display = 'none'; $('plL').textContent = 'Plays like';
+    $('tgt').style.display = 'none'; $('plL').textContent = 'Plays';
   }
   setNum($('pl'), Math.round(p.total));
-  $('aim').textContent = Math.abs(p.drift) >= 2 ? `Aim ${Math.round(Math.abs(p.drift))} yd ${p.drift > 0 ? 'left' : 'right'} for wind` : '';
-  const c = chips(p); if (c !== lastChips) { $('adj').innerHTML = c; lastChips = c; }
   $('gpsTxt').textContent = !g ? 'Finding GPS…' : !g.onCourse ? `${(dist(g.ll, CENTER) / 1609).toFixed(0)} mi away · from tee` : gpsOn ? `GPS ±${yd(g.acc)} yd` : '';
   // keep the view lined up as you walk or ride, unless you've moved the map yourself
   if (gpsOn && orientedAt && !userMoved && !orienting && dist(orientedAt, ball) > 30) orient(true);
