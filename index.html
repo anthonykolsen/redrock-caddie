@@ -38,21 +38,24 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 #map{position:fixed;inset:0;background:#2b2118}
 
 /* top strip */
-#hud{position:fixed;z-index:500;left:8px;right:8px;top:calc(var(--sat) + 6px);padding:4px;max-width:520px;margin:0 auto;border-radius:26px}
-.hrow{display:flex;align-items:center;gap:2px}
-.hrow>button{width:36px;min-height:44px;padding:0;background:transparent;font-size:24px;font-weight:300;line-height:1;flex:none;color:rgba(255,255,255,.85)}
-#holeT{flex:none;width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.14);box-shadow:inset 0 1px 0 rgba(255,255,255,.35);display:grid;place-content:center;text-align:center;line-height:1}
-#holeT b{font:600 20px/1 var(--num)}
-#holeT span{font-size:10px;font-weight:500;color:var(--mute);margin-top:1px}
-.d{flex:1;text-align:center;line-height:1}
-.d small{display:block;font-size:11px;font-weight:500;color:var(--mute);margin-bottom:2px}
-.d .cond{font-size:21px;font-weight:600}
-.d.mid .cond{font-size:30px;font-weight:700}
+#hud{position:fixed;z-index:500;left:8px;right:8px;top:calc(var(--sat) + 6px);padding:0 2px;max-width:480px;margin:0 auto;border-radius:22px}
+.hrow{display:flex;align-items:center;height:54px}
+.hrow>button{width:30px;min-height:54px;padding:0;background:transparent;border-radius:0;font-size:22px;font-weight:300;line-height:1;flex:none;color:rgba(255,255,255,.7)}
+.hrow>button:active{transform:none;opacity:.5}
+#holeT,.d,#slopeBtn{flex:1 1 0;height:38px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;line-height:1}
+#holeT,#slopeBtn{border-right:.5px solid rgba(255,255,255,.22)}
+#slopeBtn{border-right:0;border-left:.5px solid rgba(255,255,255,.22)}
+#holeT b,.d .cond{font:600 22px/1 var(--num);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+#holeT span,.d small,#slopeBtn small{display:block;font-size:11px;font-weight:500;color:var(--mute);margin-bottom:3px;order:-1;line-height:1}
+#holeT span{order:-1}
+.d.mid .cond{font-weight:700}
 #hud.adj .d .cond{color:var(--accent)}
-#slopeBtn{flex:none;min-height:44px;padding:0 11px;background:rgba(255,255,255,.1);box-shadow:inset 0 1px 0 rgba(255,255,255,.25);line-height:1.1;font-size:11px;font-weight:500;color:var(--mute)}
-#slopeBtn b{display:block;font:600 15px/1.1 var(--font);color:#fff}
-#slopeBtn[aria-pressed=true]{background:var(--accent);color:rgba(0,0,0,.6);box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 0 16px rgba(255,176,103,.35)}
-#slopeBtn[aria-pressed=true] b{color:#000}
+#slopeBtn{min-height:38px;padding:0;background:none;border-radius:0}
+#slopeBtn:active{transform:none;opacity:.6}
+#slopeBtn i{position:relative;display:block;width:34px;height:20px;border-radius:10px;background:rgba(120,120,128,.4);transition:background-color .25s}
+#slopeBtn i:after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 2px 4px rgba(0,0,0,.3);transition:transform .3s var(--spring)}
+#slopeBtn[aria-pressed=true] i{background:var(--accent)}
+#slopeBtn[aria-pressed=true] i:after{transform:translateX(14px)}
 
 /* bottom bar */
 #dock{position:fixed;z-index:500;left:8px;right:8px;bottom:calc(var(--sab) + 8px);max-width:520px;margin:0 auto;display:flex;flex-direction:column;gap:8px;pointer-events:none}
@@ -89,7 +92,24 @@ h3{font-size:13px;font-weight:500;color:var(--mute);text-transform:none;margin:2
 .tabs button[aria-pressed=true]{background:#636366;font-weight:600;box-shadow:0 3px 8px rgba(0,0,0,.2)}
 
 /* green reader */
-#gcv{width:100%;flex:1 1 auto;min-height:300px;border-radius:20px;background:#1f3a24;touch-action:none;margin-top:12px}
+.sheet.gview{padding:0;background:#0d1f12;-webkit-backdrop-filter:none;backdrop-filter:none;overflow:hidden}
+#gcv{position:absolute;inset:0;width:100%;height:100%;touch-action:none;background:radial-gradient(120% 80% at 50% 45%,#23452b,#0d1f12)}
+.gtop{position:absolute;z-index:2;left:8px;right:8px;top:calc(var(--sat) + 6px);max-width:480px;margin:0 auto;border-radius:22px;height:54px;display:flex;align-items:center;gap:8px;padding:0 6px 0 4px}
+.gtop #gTitle{flex:1;text-align:center;font-weight:600;font-size:16px}
+.gdone{background:none;color:#fff;font-weight:600;padding:0 12px;min-height:44px}
+.gtop .seg button{min-height:36px;padding:0 14px}
+.gbot{position:absolute;z-index:2;left:8px;right:8px;bottom:calc(var(--sab) + 8px);max-width:480px;margin:0 auto;display:flex;flex-direction:column;gap:8px}
+.aimc{border-radius:22px;padding:10px 16px;text-align:center}
+.aimc small,.gspeed small{display:block;font-size:11px;font-weight:500;color:var(--mute)}
+.aimc b{display:block;font:600 19px/1.25 var(--font);color:var(--accent);margin-top:2px}
+.gstrip{border-radius:22px;height:58px;display:flex;align-items:center;padding:0 4px}
+.gstrip .d{flex:1 1 0;display:flex;flex-direction:column;align-items:center;justify-content:center;height:38px}
+.gstrip .d+.d{border-left:.5px solid rgba(255,255,255,.22)}
+.gstrip .d .cond{font:600 20px/1 var(--num)}
+.gspeed{border-radius:22px;display:flex;align-items:center;gap:12px;padding:8px 16px;min-height:48px}
+.gspeed small{flex:none}
+.gspeed input{flex:1;accent-color:#fff}
+.gspeed b{font:600 18px/1 var(--num);width:34px;text-align:right}
 .pstats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
 .pstats div{background:var(--group);border-radius:14px;padding:10px 14px}
 .pstats small{display:block;font-size:12px;color:var(--mute)}
@@ -165,11 +185,11 @@ table.sc{width:100%;border-collapse:separate;border-spacing:0;font-size:16px;tex
 <div id="hud" class="glass" aria-live="polite">
   <div class="hrow">
     <button id="prev" aria-label="Previous hole">‹</button>
-    <div id="holeT"><b id="hTitle">1</b><span id="hSub">Par 4</span></div>
+    <div id="holeT"><span id="hSub">Par 4</span><b id="hTitle">1</b></div>
     <div class="d"><small>Front</small><span class="cond" id="dF">–</span></div>
     <div class="d mid"><small>Pin</small><span class="cond" id="dC">–</span></div>
     <div class="d"><small>Back</small><span class="cond" id="dB">–</span></div>
-    <button id="slopeBtn" aria-pressed="true" aria-label="Adjust distances for slope and weather">Slope<b id="slopeV">On</b></button>
+    <button id="slopeBtn" aria-pressed="true" aria-label="Adjust distances for slope and weather"><small>Slope</small><i></i></button>
     <button id="next" aria-label="Next hole">›</button>
   </div>
 </div>
@@ -207,22 +227,25 @@ table.sc{width:100%;border-collapse:separate;border-spacing:0;font-size:16px;tex
   <div class="row"><button id="nextHole" class="pri">Next hole</button><button id="fullCard">Full scorecard</button></div>
 </div>
 
-<div class="sheet" id="green" role="dialog" aria-label="Green reader">
-  <header><h2 id="gTitle">Green</h2><button id="gClose">Done</button></header>
-  <div class="tabs" role="group" aria-label="Tap on green moves">
-    <button data-g="ball" aria-pressed="true">Move ball</button>
-    <button data-g="pin" aria-pressed="false">Move pin</button>
-  </div>
+<div class="sheet gview" id="green" role="dialog" aria-label="Green reader">
   <canvas id="gcv" aria-label="Green slope map with putt line"></canvas>
-  <div class="pstats">
-    <div class="wide"><small>Aim</small><b id="pAim">–</b></div>
-    <div><small>Distance</small><b id="pDist">–</b></div>
-    <div><small>Hit it like a flat</small><b id="pPace">–</b></div>
-    <div><small>Elevation</small><b id="pElev">–</b></div>
-    <div><small>Green speed</small><b><span id="pStimp">10</span> stimp</b></div>
+  <div class="gtop glass">
+    <button id="gClose" class="gdone">Done</button>
+    <span id="gTitle">Hole 1</span>
+    <div class="seg" role="group" aria-label="Tap on green moves">
+      <button data-g="ball" aria-pressed="true">Ball</button>
+      <button data-g="pin" aria-pressed="false">Pin</button>
+    </div>
   </div>
-  <label class="f"><span>Green speed (stimp)</span><input id="stimpIn" type="range" min="7" max="14" step="0.5"></label>
-  <p class="note">Bright = high ground, blue = low. Arrows point downhill and grow with the slope. Slope comes from USGS aerial LiDAR (1 m grid, about ±10 cm). It shows each green's overall tilt well, but can miss small ridges and any reshaping since the survey, so trust your eyes on short ones.</p>
+  <div class="gbot">
+    <div class="aimc glass"><small>Aim</small><b id="pAim">–</b></div>
+    <div class="gstrip glass">
+      <div class="d"><small>Distance</small><span class="cond" id="pDist">–</span></div>
+      <div class="d"><small>Plays like</small><span class="cond" id="pPace">–</span></div>
+      <div class="d"><small>Elevation</small><span class="cond" id="pElev">–</span></div>
+    </div>
+    <label class="gspeed glass"><small>Green speed</small><input id="stimpIn" type="range" min="7" max="14" step="0.5" aria-label="Green speed, stimp"><b><span id="pStimp">10</span></b></label>
+  </div>
 </div>
 
 <div class="sheet" id="card" role="dialog" aria-label="Scorecard">
@@ -251,6 +274,8 @@ table.sc{width:100%;border-collapse:separate;border-spacing:0;font-size:16px;tex
   <label class="f"><span>Wind blowing from</span><select id="mwD"></select></label>
   <h3>Pins</h3>
   <div class="row"><button id="resetPins">Reset today's pins to course defaults</button></div>
+  <h3>Green reader</h3>
+  <p class="note">Bright ground is high and blue is low; arrows point downhill and grow with the slope. Slope comes from USGS aerial LiDAR (1 m grid, about ±10 cm). It shows each green's overall tilt well but can miss small ridges or reshaping since the survey, so trust your eyes on short putts.</p>
   <p class="note">Course layout © OpenStreetMap contributors (ODbL). Imagery © Esri. Weather from Open-Meteo. Elevation from USGS 3DEP. Distances are estimates; always check what you see.</p>
 </div>
 
@@ -519,7 +544,7 @@ function render() {
   show(M.acc, gpsOn); if (gpsOn) { M.acc.setLatLng(g.ll); M.acc.setRadius(g.acc); }
   const fb = frontBack(ball, pin, h), cls = S.slope ? 'adj' : '';
   $('hud').classList.toggle('adj', S.slope);
-  $('slopeBtn').setAttribute('aria-pressed', S.slope); $('slopeV').textContent = S.slope ? 'On' : 'Off';
+  $('slopeBtn').setAttribute('aria-pressed', S.slope); 
   setNum($('dC'), yds(ball, pin));
   setNum($('dF'), fb ? (fb.front ? yds(ball, fb.fLL) : 0) : '–'); setNum($('dB'), fb ? yds(ball, fb.bLL) : '–');
   show(M.tgt, !!T); show(M.l2, !!T);
@@ -634,8 +659,10 @@ function drawGreen() {
   const ca = Math.cos(a), sa = Math.sin(a), rot = q => [ca * q[0] - sa * q[1], sa * q[0] + ca * q[1]];
   const pts = [...G.poly, b, p].map(rot), xs = pts.map(q => q[0]), ys = pts.map(q => q[1]);
   const X0 = Math.min(...xs) - 2, X1 = Math.max(...xs) + 2, Y0 = Math.min(...ys) - 2, Y1 = Math.max(...ys) + 2;
-  const s = Math.min(W / (X1 - X0), H / (Y1 - Y0)), Xc = (X0 + X1) / 2, Yc = (Y0 + Y1) / 2;
-  const m = [s * ca, -s * sa, -s * sa, -s * ca, W / 2 - s * Xc, H / 2 + s * Yc];
+  const cr = cv.getBoundingClientRect(), tb = $('green').querySelector('.gtop').getBoundingClientRect(), bb = $('green').querySelector('.gbot').getBoundingClientRect();
+  const top = tb.bottom - cr.top + 12, bot = Math.max(top + 160, bb.top - cr.top - 12), cy = (top + bot) / 2;
+  const s = Math.min((W - 24) / (X1 - X0), (bot - top) / (Y1 - Y0)), Xc = (X0 + X1) / 2, Yc = (Y0 + Y1) / 2;
+  const m = [s * ca, -s * sa, -s * sa, -s * ca, W / 2 - s * Xc, cy + s * Yc];
   gT = new DOMMatrix(m.map(v => v * dpr)).inverse(); gT.dpr = dpr;
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height);
   ctx.setTransform(...m.map(v => v * dpr));
@@ -688,13 +715,13 @@ function drawGreen() {
   ctx.strokeStyle = '#1d6fe0'; ctx.lineWidth = 3 / s; ctx.stroke();
   const dz = (G.sample(p[0], p[1]).z - G.sample(b[0], b[1]).z) * 39.37;
   $('pDist').textContent = sol ? `${Math.round(sol.D * FT)} ft` : '–';
-  $('pElev').textContent = Math.abs(dz) < 0.5 ? 'Flat' : `${Math.abs(dz).toFixed(0)} in ${dz > 0 ? 'uphill' : 'downhill'}`;
+  $('pElev').textContent = Math.abs(dz) < 0.5 ? 'Flat' : `${Math.abs(dz).toFixed(0)}″ ${dz > 0 ? 'up' : 'down'}`;
   $('pStimp').textContent = S.stimp;
   if (sol) {
     const inch = Math.abs(sol.off) * 39.37, cups = inch / 4.25;
     $('pAim').textContent = !sol.holed ? 'No clean line: check ball and pin spots' : inch < 1.5 ? 'Straight at the cup' :
       `${inch < 12 ? Math.round(inch) + ' in' : (inch / 12).toFixed(1) + ' ft'} ${sol.off > 0 ? 'left' : 'right'} (${cups.toFixed(1)} cups) · breaks ${sol.off > 0 ? 'left to right' : 'right to left'}`;
-    $('pPace').textContent = `${Math.round(sol.flat * FT)} ft putt`;
+    $('pPace').textContent = `${Math.round(sol.flat * FT)} ft`;
   } else { $('pAim').textContent = 'Ball is at the cup'; $('pPace').textContent = '–'; }
 }
 let dragging = false;
