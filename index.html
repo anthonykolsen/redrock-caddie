@@ -159,6 +159,8 @@ table.sc{width:100%;border-collapse:separate;border-spacing:0;font-size:16px;tex
 
 /* map marks */
 .leaflet-container{font:inherit;background:#2b2118}
+/* warm the Clarity imagery: it reads pink over red rock; this brings back natural sandstone and turf */
+.leaflet-tile-pane{filter:url(#warm) saturate(1.1)}
 .dlbl{position:absolute;left:0;top:0;width:56px;height:56px;border-radius:50%;display:flex;align-items:baseline;justify-content:center;padding-top:17px;transform:translate(calc(-100% - 24px),-50%);
   background:linear-gradient(160deg,rgba(255,255,255,.28),rgba(255,255,255,.08));background-color:rgba(20,20,22,.55);-webkit-backdrop-filter:blur(14px) saturate(180%);backdrop-filter:blur(14px) saturate(180%);
   border:.5px solid rgba(255,255,255,.45);box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 6px 18px rgba(0,0,0,.4);
@@ -180,6 +182,7 @@ table.sc{width:100%;border-collapse:separate;border-spacing:0;font-size:16px;tex
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="warm" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="1.02 0.04 -0.04 0 0  0.06 1.02 -0.06 0 0  -0.02 0.06 0.80 0 0  0 0 0 1 0"/></filter></svg>
 <div id="map" role="application" aria-label="Hole map. Tap to set a target, your ball or the pin."></div>
 
 <div id="hud" class="glass" aria-live="polite">
